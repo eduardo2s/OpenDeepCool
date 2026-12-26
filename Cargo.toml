@@ -1,0 +1,41 @@
+[package]
+name = "opendeepcool"
+version = "0.3.0"
+edition = "2021"
+description = "Open-source Rust desktop controller and daemon for DeepCool Digital coolers and LP-Series dot-matrix displays"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+gtk4 = { version = "0.9", features = ["v4_12"] }
+hidapi = "2.6"
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+dirs = "5.0"
+image = { version = "0.25", default-features = false, features = ["png", "gif", "jpeg", "webp"] }
+chrono = "0.4"
+anyhow = "1.0"
+log = "0.4"
+env_logger = "0.11"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni = "0.2"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+tray-icon = "0.19"
+wasapi = "0.16"
+sysinfo = { version = "0.33", default-features = false, features = ["system"] }
+wmi = "0.14"
+windows = { version = "0.58", features = [
+    "Media_Control",
+    "Foundation",
+    "Win32_Globalization",
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+] }
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = "symbols"

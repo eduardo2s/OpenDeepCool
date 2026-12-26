@@ -1,0 +1,104 @@
+name: Build & Release (Linux + Windows)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: Linux (x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux GTK4 & HID dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev libhidapi-dev libudev-dev pkg-config
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run unit tests
+        run: cargo test
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Package Linux tar.gz
+        run: |
+          mkdir -p dist/linux-pkg/scripts dist/linux-pkg/assets
+          cp target/release/opendeepcool dist/linux-pkg/
+          cp scripts/install-service.sh dist/linux-pkg/scripts/
+          cp assets/opendeepcool.svg dist/linux-pkg/assets/
+          cp README.md dist/linux-pkg/
+          tar -czf dist/OpenDeepCool-linux-x86_64.tar.gz -C dist/linux-pkg .
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opendeepcool-linux-x86_64
+          path: dist/OpenDeepCool-linux-x86_64.tar.gz
+
+  windows:
+    name: Windows (x86_64 Installer + Portable)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSYS2 (UCRT64 + GTK4)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-librsvg
+
+      - name: Install Rust (x86_64-pc-windows-gnu)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+
+      - name: Build & Bundle Windows Portable + Installer
+        shell: pwsh
+        run: |
+          $env:MSYS2_ROOT = "D:\a\_temp\msys64"
+          if (-not (Test-Path "$env:MSYS2_ROOT\ucrt64\bin")) {
+            $env:MSYS2_ROOT = "C:\msys64"
+          }
+          .\scripts\build-windows.ps1
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: opendeepcool-windows-x86_64
+          path: |
+            dist/OpenDeepCool-windows-x86_64-portable.zip
+            dist/OpenDeepCool-Setup-x86_64.exe
+
+  release:
+    name: Publish GitHub Release
+    needs: [linux, windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-files/*
