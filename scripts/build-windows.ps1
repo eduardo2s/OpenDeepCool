@@ -16,6 +16,7 @@ if (-not (Test-Path $UcrtBin)) {
 
 $env:PATH = "$UcrtBin;$env:USERPROFILE\.cargo\bin;$env:PATH"
 $env:PKG_CONFIG_PATH = "$UcrtLib\pkgconfig;$UcrtShare\pkgconfig"
+$env:PKG_CONFIG_ALLOW_CROSS = "1"
 $env:GTK_CSD = "0"
 
 Push-Location $Root
