@@ -20,7 +20,7 @@ jobs:
       - name: Install Linux GTK4 & HID dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-4-dev libhidapi-dev libudev-dev pkg-config
+          sudo apt-get install -y libgtk-4-dev libhidapi-dev libudev-dev libdbus-1-dev pkg-config
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -37,7 +37,7 @@ jobs:
           cp target/release/opendeepcool dist/linux-pkg/
           cp scripts/install-service.sh dist/linux-pkg/scripts/
           cp assets/opendeepcool.svg dist/linux-pkg/assets/
-          cp README.md dist/linux-pkg/
+          cp README.md README.pt-BR.md LICENSE dist/linux-pkg/
           tar -czf dist/OpenDeepCool-linux-x86_64.tar.gz -C dist/linux-pkg .
 
       - name: Upload Linux artifact
